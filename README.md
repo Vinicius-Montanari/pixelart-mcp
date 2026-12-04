@@ -45,6 +45,7 @@ do projeto. Para guardar em outro lugar, defina `PIXELART_ROOT`.
 | `preview`, `get_pixels` | Prévia em imagem, com grade e onion skin, e leitura exata dos pixels. |
 | `undo` | Desfaz edições da sessão. |
 | `export` | PNG por frame, GIF por animação, spritesheet com JSON e `SpriteFrames` `.tres` do Godot 4. |
+| `anim_mirror`, `export_tibia` | Espelha uma animação e exporta a spritesheet de criatura do Tibia/OTClient para o ObjectBuilder. |
 
 ## Exemplo: o guerreiro
 
@@ -56,6 +57,22 @@ posiciona as peças por ângulos de articulação e usa o mesmo motor do servido
 ```
 
 A spritesheet gerada está em [`exemplo/guerreiro_sheet.png`](exemplo/guerreiro_sheet.png).
+
+## Tibia / OTClient
+
+`export_tibia` gera a spritesheet de uma criatura (outfit) no layout do ObjectBuilder:
+
+- canvas de 32 × 32, 64 × 64 ou outro múltiplo de 32;
+- animações `walk_n`, `walk_e` e `walk_s` com o mesmo número de frames (frame 0 parado, os
+  outros andando). `walk_w` pode ser desenhada ou criada com `anim_mirror` a partir de `walk_e`;
+- a folha tem uma coluna por direção (norte, leste, sul, oeste) e uma linha por frame.
+
+O export escreve `<nome>_walk_tibia.png`, um `.txt` com os valores para digitar no
+ObjectBuilder (width e height em tiles de 32 px, layers 1, pattern X 4, pattern Y 1,
+pattern Z 1, frames) e um GIF por direção. Com `magenta_background` os pixels vazios saem em
+`#ff00ff`, que o ObjectBuilder trata como transparente.
+
+`scripts/tibia_exemplo.py` monta uma criatura de exemplo, a Faísca, e exporta nesse formato.
 
 ## No Godot
 
