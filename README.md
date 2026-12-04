@@ -1,0 +1,68 @@
+# pixelart-mcp
+
+Servidor MCP para o Claude (ou outro cliente MCP) desenhar e animar pixel art por código e
+exportar o resultado pronto para o Godot 4.
+
+<p>
+  <img src="exemplo/idle.gif" alt="Guerreiro parado" height="144">
+  <img src="exemplo/walk.gif" alt="Guerreiro andando" height="144">
+  <img src="exemplo/run.gif" alt="Guerreiro correndo" height="144">
+  <img src="exemplo/attack.gif" alt="Guerreiro atacando" height="144">
+</p>
+
+> *An MCP server that lets Claude draw and animate pixel art in code and export frames, GIFs,
+> spritesheets and Godot 4 `SpriteFrames`.*
+
+## Instalar
+
+Precisa de Python 3.12.
+
+```bash
+git clone https://github.com/Vinicius-Montanari/pixelart-mcp.git
+cd pixelart-mcp
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip
+```
+
+Registre no Claude Code com o caminho completo do Python do `.venv` e do `server.py`:
+
+```bash
+claude mcp add pixelart -- /caminho/para/pixelart-mcp/.venv/bin/python /caminho/para/pixelart-mcp/pixelart/server.py
+```
+
+Os sprites ficam em `sprites/<nome>.json` e as exportações em `export/<nome>/`, dentro da pasta
+do projeto. Para guardar em outro lugar, defina `PIXELART_ROOT`.
+
+## Ferramentas
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `sprite_create`, `sprite_list`, `sprite_info` | Cria e consulta sprites, com paleta de chaves de 1 caractere. |
+| `palette_set`, `layer_add`, `layer_remove` | Paleta e camadas. |
+| `anim_add`, `anim_update`, `frame_add`, `frame_update` | Animações, frames, fps e duração de cada frame. |
+| `draw` | Lista de operações: `rows` (grade de texto), `pixels`, `line`, `rect`, `ellipse`, `fill`, `clear`, `shift`, `flip`, `replace`, `outline`, `copy` e `stamp`. |
+| `part_define`, `part_from_region` | Peças reutilizáveis, como uma espada ou um braço, carimbadas com rotação e espelhamento. |
+| `preview`, `get_pixels` | Prévia em imagem, com grade e onion skin, e leitura exata dos pixels. |
+| `undo` | Desfaz edições da sessão. |
+| `export` | PNG por frame, GIF por animação, spritesheet com JSON e `SpriteFrames` `.tres` do Godot 4. |
+
+## Exemplo: o guerreiro
+
+`scripts/guerreiro.py` monta o guerreiro de 64 × 48 com as animações idle, walk, run e attack. Ele
+posiciona as peças por ângulos de articulação e usa o mesmo motor do servidor:
+
+```bash
+.venv/bin/python scripts/guerreiro.py
+```
+
+A spritesheet gerada está em [`exemplo/guerreiro_sheet.png`](exemplo/guerreiro_sheet.png).
+
+## No Godot
+
+Copie `export/guerreiro/` para `res://sprites/guerreiro/`, ou exporte com `godot_res_dir`
+apontando para onde a spritesheet vai ficar. Use `guerreiro_frames.tres` num `AnimatedSprite2D`
+e deixe o filtro de textura em **Nearest**. Para virar o personagem para a esquerda, use `flip_h`.
+
+## Licença
+
+[MIT](LICENSE).
