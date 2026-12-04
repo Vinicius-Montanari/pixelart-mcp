@@ -25,6 +25,8 @@ SKIP = {".", " "}
 RESERVED = {".", " ", "-"}
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 HISTORY_LIMIT = 50
+TIBIA_TILE = 32
+TIBIA_DIRS = ("n", "e", "s", "w")  # Tibia/OTClient direction order: north, east, south, west
 
 Grid = list[list[str]]
 
@@ -648,6 +650,80 @@ class Sprite:
         tres_path.write_text(self.godot_tres(f"{res_dir}/{self.name}_sheet.png", meta), encoding="utf-8")
         written += [sheet_path, json_path, tres_path]
         return {"out_dir": str(out_dir), "files": [str(p) for p in written]}
+
+    # ---------- Tibia / OTClient ----------
+
+    def mirror_animation(self, src: str, dst: str, overwrite: bool = False) -> None:
+        """Copy animation src to dst flipped horizontally (e.g. walk_e -> walk_w)."""
+        check_name("animation", dst)
+        if dst in self.animations and not overwrite:
+            raise PixelError(f"animation {dst!r} already exists; pass overwrite=true to replace it")
+        d = copy.deepcopy(self._anim(src))
+        for f in d["frames"]:
+            for layer, g in f["layers"].items():
+                f["layers"][layer] = [row[::-1] for row in g]
+        self.animations[dst] = d
+
+    def tibia_frames(self, anim: str) -> dict[str, list[Image.Image]]:
+        """Render the four directions of a Tibia outfit, mirroring east/west when one is missing."""
+        if self.width % TIBIA_TILE or self.height % TIBIA_TILE:
+            raise PixelError(f"Tibia sprites need a size in multiples of {TIBIA_TILE} px "
+                             f"(32x32, 64x64...); this one is {self.width}x{self.height}")
+        have = {d: f"{anim}_{d}" in self.animations for d in TIBIA_DIRS}
+        missing = [d for d in ("n", "s") if not have[d]]
+        if missing or not (have["e"] or have["w"]):
+            need = [f"{anim}_{d}" for d in missing] + ([] if have["e"] or have["w"] else [f"{anim}_e"])
+            raise PixelError(f"missing animations {need}; a Tibia outfit needs {anim}_n, {anim}_s and "
+                             f"{anim}_e or {anim}_w (the other side is mirrored)")
+        out: dict[str, list[Image.Image]] = {}
+        for d in TIBIA_DIRS:
+            if have[d]:
+                a = f"{anim}_{d}"
+                out[d] = [self.render(a, i) for i in range(len(self._anim(a)["frames"]))]
+        for d, other in (("e", "w"), ("w", "e")):
+            if d not in out:
+                out[d] = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in out[other]]
+        counts = {d: len(v) for d, v in out.items()}
+        if len(set(counts.values())) != 1:
+            raise PixelError(f"every direction needs the same number of frames; got {counts}")
+        return out
+
+    def export_tibia(self, out_dir: Path, anim: str = "walk", magenta: bool = False,
+                     gif_scale: int = 4) -> dict:
+        """Export an outfit sprite sheet in ObjectBuilder's layout.
+
+        Columns are the directions north, east, south, west (patternX); rows are frames.
+        Each cell is the whole creature (width x height px). With one layer and
+        patternY = patternZ = 1 this matches ThingType.getSpriteSheetSize/getTextureIndex.
+        """
+        dirs = self.tibia_frames(anim)
+        frames = len(dirs["n"])
+        w, h = self.width, self.height
+        bg = (255, 0, 255, 255) if magenta else (0, 0, 0, 0)
+        sheet = Image.new("RGBA", (w * len(TIBIA_DIRS), h * frames), bg)
+        for x, d in enumerate(TIBIA_DIRS):
+            for f, im in enumerate(dirs[d]):
+                cell = Image.new("RGBA", (w, h), bg)
+                cell.alpha_composite(im)
+                sheet.paste(cell, (x * w, f * h))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        base = f"{self.name}_{anim}"
+        sheet_path = out_dir / f"{base}_tibia.png"
+        sheet.save(sheet_path)
+        dims = {"width": w // TIBIA_TILE, "height": h // TIBIA_TILE, "exact_size": max(w, h),
+                "layers": 1, "pattern_x": 4, "pattern_y": 1, "pattern_z": 1, "frames": frames}
+        txt_path = out_dir / f"{base}_tibia.txt"
+        txt_path.write_text("".join(f"{k}: {v}\n" for k, v in dims.items()), encoding="utf-8")
+        json_path = out_dir / f"{base}_tibia.json"
+        json_path.write_text(json.dumps({"image": sheet_path.name, "directions": list(TIBIA_DIRS),
+                                         "frame_size": [w, h], **dims}, indent=2), encoding="utf-8")
+        written = [sheet_path, txt_path, json_path]
+        ms = [self.duration_ms(f"{anim}_s", i) for i in range(frames)]
+        for d in TIBIA_DIRS:
+            gif = out_dir / f"{base}_{d}.gif"
+            _save_gif(dirs[d], ms, gif, gif_scale)
+            written.append(gif)
+        return {"out_dir": str(out_dir), "objectbuilder": dims, "files": [str(p) for p in written]}
 
     def godot_tres(self, sheet_res_path: str, meta: dict) -> str:
         subs, anims = [], []

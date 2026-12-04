@@ -25,7 +25,10 @@ mcp = MCPServer(
         "coordenadas exatas com get_pixels. Para animar com consistência, desenhe uma pose base, "
         "copie frames com frame_add(copy_from=...) e mexa só o que muda (shift em regiões, "
         "parts carimbados com rotação). undo desfaz. export gera PNG, GIF, spritesheet+JSON "
-        "e SpriteFrames .tres do Godot. Tudo é salvo em sprites/<nome>.json."
+        "e SpriteFrames .tres do Godot. Tudo é salvo em sprites/<nome>.json. "
+        "Para criaturas de Tibia/OTClient: canvas 32x32 ou 64x64, animações walk_n, walk_e, "
+        "walk_s (walk_w sai com anim_mirror), frame 0 parado e os demais andando; "
+        "export_tibia gera a spritesheet do ObjectBuilder."
     ),
 )
 
@@ -227,6 +230,31 @@ def export(name: str, out_dir: str | None = None, gif_scale: int = 4,
     s = ws.get(name)
     target = Path(out_dir) if out_dir else ws.export_dir / name
     return s.export(target, gif_scale, godot_res_dir)
+
+
+@mcp.tool()
+def anim_mirror(name: str, src_anim: str, dst_anim: str, overwrite: bool = False) -> str:
+    """Copy an animation flipped horizontally, e.g. walk_e -> walk_w for a Tibia outfit."""
+    ws.edit(name, lambda s: s.mirror_animation(src_anim, dst_anim, overwrite))
+    return f"{dst_anim} = {src_anim} mirrored"
+
+
+@mcp.tool()
+def export_tibia(name: str, anim: str = "walk", out_dir: str | None = None,
+                 magenta_background: bool = False, gif_scale: int = 4) -> dict:
+    """Export a Tibia/OTClient outfit sprite sheet for ObjectBuilder (Import > sprite sheet).
+
+    The sprite must be 32x32, 64x64 or another multiple of 32, with animations
+    <anim>_n, <anim>_s and <anim>_e or <anim>_w (the missing side is mirrored), all with the
+    same number of frames. In OTClient, frame 0 is the standing pose and the rest are the
+    walk cycle. The sheet has one column per direction (north, east, south, west) and one row
+    per frame. Returns the values to type in ObjectBuilder (width/height in 32 px tiles,
+    layers 1, pattern X 4, pattern Y 1, pattern Z 1, frames) and writes them to a .txt.
+    magenta_background fills empty pixels with #ff00ff, which ObjectBuilder treats as transparent.
+    """
+    s = ws.get(name)
+    target = Path(out_dir) if out_dir else ws.export_dir / name
+    return s.export_tibia(target, anim, magenta_background, gif_scale)
 
 
 if __name__ == "__main__":
