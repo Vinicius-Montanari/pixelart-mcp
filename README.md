@@ -33,6 +33,24 @@ claude mcp add pixelart -- /caminho/para/pixelart-mcp/.venv/bin/python /caminho/
 Os sprites ficam em `sprites/<nome>.json` e as exportações em `export/<nome>/`, dentro da pasta
 do projeto. Para guardar em outro lugar, defina `PIXELART_ROOT`.
 
+## Com o DeepSeek
+
+O DeepSeek não fala MCP sozinho, então `pixelart/deepseek_agent.py` faz a ponte: abre o servidor
+por stdio, entrega as ferramentas à API do DeepSeek como function calling e executa o que o
+modelo pedir. Como o DeepSeek não enxerga imagem, a ferramenta `preview` fica de fora e o modelo
+confere o desenho pela grade de texto do `get_pixels`.
+
+```powershell
+$env:DEEPSEEK_API_KEY = "sk-..."
+.venv\Scripts\python pixelart\deepseek_agent.py "crie uma criatura original de fogo 32x32 para Tibia e exporte"
+.venv\Scripts\python pixelart\deepseek_agent.py            # modo conversa; "sair" encerra
+.venv\Scripts\python pixelart\deepseek_agent.py --selftest # testa as ferramentas sem gastar API
+```
+
+`--model` troca o modelo (padrão `deepseek-chat`, ou a variável `DEEPSEEK_MODEL`) e
+`--max-steps` limita as chamadas ao modelo por pedido. `DEEPSEEK_BASE_URL` aponta para outro
+endpoint compatível.
+
 ## Ferramentas
 
 | Ferramenta | O que faz |
