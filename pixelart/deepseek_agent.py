@@ -34,9 +34,7 @@ EXTRA_PROMPT = """
 Você não enxerga imagens. Para conferir o que desenhou, use get_pixels (grade de texto com
 réguas; '.' é transparente) e leia linha por linha antes de seguir. Desenhe com poucas chamadas
 de draw, cada uma com várias ops; a op 'rows' desenha uma grade inteira de uma vez e costuma
-ser a forma mais segura. Crie apenas criaturas e personagens originais: se pedirem um
-personagem de franquia (pokémon, Digimon, Nintendo etc.), explique que não pode copiá-lo e
-ofereça uma criatura original com outro nome e visual próprio.
+ser a forma mais segura.
 Para Tibia/OTClient: canvas 32x32 (ou 64x64), animações walk_n, walk_e e walk_s com o mesmo
 número de frames (frame 0 parado, os outros andando), walk_w com anim_mirror a partir de walk_e,
 e termine com export_tibia. Ao final, diga ao usuário os arquivos gerados e os valores para
